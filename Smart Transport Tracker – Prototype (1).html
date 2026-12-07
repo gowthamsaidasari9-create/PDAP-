@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smart Transport Tracker – Prototype</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#EEF2F0;--ink:#10231F;--muted:#5B6E69;--card:#fff;--line:#D8E1DE;--accent:#F2A900;--accent-ink:#2B1D00;--route:#0E7C66;--map:#DDE9E3;--road:#fff;--block:#CFE0D8;--you:#2563EB;--danger:#C8372D;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0C1614;--ink:#E6F0EC;--muted:#8FA59F;--card:#15251F;--line:#25382F;--map:#162A24;--road:#2A413A;--block:#1B332B;--route:#3DD1AE;--you:#6AA0FF}}
+:root[data-theme="dark"]{--bg:#0C1614;--ink:#E6F0EC;--muted:#8FA59F;--card:#15251F;--line:#25382F;--map:#162A24;--road:#2A413A;--block:#1B332B;--route:#3DD1AE;--you:#6AA0FF}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.45}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{min-height:100%;display:flex;gap:56px;align-items:center;justify-content:center;padding:28px 20px;flex-wrap:wrap}
+.intro{max-width:400px}
+.intro h1{font-size:clamp(32px,5vw,48px);line-height:1.02;margin:0 0 12px;font-weight:800;letter-spacing:-.02em}
+.intro p{color:var(--muted);margin:0 0 24px}
+.steps{list-style:none;padding:0;margin:0 0 22px;display:grid;gap:8px}
+.steps li{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;color:var(--muted);transition:.25s}
+.steps li b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--line);color:var(--ink);font-size:13px;flex:none}
+.steps li.on{background:var(--card);color:var(--ink);border-color:var(--route)}
+.steps li.on b,.steps li.done b{background:var(--route);color:#fff}
+.steps li.done{color:var(--ink)}
+.flow{font-size:13px;color:var(--muted)}
+.flow span{color:var(--ink);font-weight:600}
+.phone{width:350px;height:690px;max-width:100%;background:var(--card);border:10px solid #17211E;border-radius:38px;position:relative;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.25);display:flex;flex-direction:column}
+.screen{position:absolute;inset:0;background:var(--card);display:none;flex-direction:column;justify-content:center;padding:28px;z-index:5;text-align:left}
+.screen.on{display:flex}
+.logo{width:64px;height:64px;border-radius:18px;background:var(--route);display:grid;place-items:center;font-size:32px;margin-bottom:20px}
+.screen h2{font-size:28px;line-height:1.08;margin:0 0 10px;font-weight:800}
+.screen p{color:var(--muted);margin:0 0 26px}
+.btn{border:0;border-radius:14px;padding:15px 18px;font-weight:600;background:var(--accent);color:var(--accent-ink);width:100%}
+.btn.ghost{background:transparent;border:1px solid var(--line);margin-top:10px;color:var(--ink)}
+.top{padding:12px 16px 8px;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:17px}
+.top small{font-weight:400;color:var(--muted);font-size:12px}
+.mapbox{position:relative;height:262px;flex:none;background:var(--map)}
+svg.map{width:100%;height:100%;display:block}
+.panel{flex:1;overflow:auto;padding:12px 14px 14px;display:none}
+.panel.on{display:block}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+.chip{border:1px solid var(--line);background:transparent;border-radius:99px;padding:5px 11px;font-size:13px;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:10px 2px}
+.row .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:21px;flex:none}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:15px}.row .t span{font-size:12.5px;color:var(--muted)}
+.row .e{text-align:right;font-weight:800;font-size:17px}.row .e span{display:block;font-size:11.5px;font-weight:400;color:var(--muted)}
+.eta{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:6px}
+.eta .big{font-size:46px;font-weight:800;line-height:1;letter-spacing:-.03em}
+.eta .big small{font-size:16px;font-weight:600;margin-left:4px}
+.status{font-size:13px;color:var(--muted)}
+.bar{height:6px;border-radius:9px;background:var(--line);margin:10px 0 12px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--route);transition:width .4s}
+.alert{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:10px;font-size:14px}
+.sw{width:42px;height:24px;border-radius:99px;border:0;background:var(--line);position:relative;transition:.2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.sw[aria-checked="true"]{background:var(--route)}.sw[aria-checked="true"]::after{left:21px}
+.stops{list-style:none;margin:0 0 10px;padding:0 0 0 6px}
+.stops li{position:relative;padding:3px 0 7px 22px;font-size:14px;display:flex;justify-content:space-between;color:var(--muted)}
+.stops li::before{content:"";position:absolute;left:0;top:8px;width:10px;height:10px;border-radius:50%;background:var(--line);border:2px solid var(--card);box-shadow:0 0 0 1px var(--line)}
+.stops li::after{content:"";position:absolute;left:4px;top:19px;bottom:-6px;width:2px;background:var(--line)}
+.stops li:last-child::after{display:none}
+.stops li.p{opacity:.55}.stops li.p::before{background:var(--route)}
+.stops li.me{color:var(--ink);font-weight:600}.stops li.me::before{background:var(--you);box-shadow:0 0 0 1px var(--you)}
+.acts{display:flex;gap:8px}
+.acts button{flex:1;border:1px solid var(--line);background:transparent;border-radius:12px;padding:10px;font-size:14px}
+.acts .sos{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:600}
+.back{border:0;background:transparent;font-size:14px;color:var(--muted);padding:0 0 6px}
+.toast{position:absolute;left:12px;right:12px;top:-90px;background:var(--ink);color:var(--card);border-radius:14px;padding:12px 14px;z-index:20;transition:top .35s;font-size:14px;display:flex;gap:10px;align-items:center}
+.toast.on{top:12px}
+.sheet{position:absolute;left:0;right:0;bottom:-320px;background:var(--card);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px;z-index:15;transition:bottom .3s;box-shadow:0 -10px 30px rgba(0,0,0,.2)}
+.sheet.on{bottom:0}.sheet h3{margin:0 0 10px}
+.sheet button{display:block;width:100%;text-align:left;border:1px solid var(--line);background:transparent;border-radius:12px;padding:12px;margin-bottom:8px}
+@keyframes pulse{0%{r:6;opacity:.6}100%{r:22;opacity:0}}
+.pulse{animation:pulse 1.8s infinite;fill:var(--you)}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none}.toast,.sheet{transition:none}}
+@media(max-width:500px){.wrap{gap:24px;padding:12px}.phone{height:690px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section class="intro">
+  <h1>Know your vehicle before you wait.</h1>
+  <p>A tappable prototype. Use the phone, or follow the five steps below. Vehicles on the map are simulated and move in real time.</p>
+  <ol class="steps" id="steps">
+    <li><b>1</b>Open app</li><li><b>2</b>Share location</li><li><b>3</b>Find nearby vehicle</li><li><b>4</b>Select bus and view live location</li><li><b>5</b>View ETA and receive arrival alert</li>
+  </ol>
+  <div class="flow"><span>Vehicle GPS</span> → Mobile network → <span>Cloud database</span> → Tracking system → <span>Passenger app</span></div>
+</section>
+
+<section class="phone" aria-label="App prototype">
+  <div class="toast" id="toast" role="status"><span id="toastIc">🔔</span><span id="toastTx"></span></div>
+
+  <div class="screen on" id="s-welcome">
+    <div class="logo">🚌</div>
+    <h2>Know your vehicle before you wait.</h2>
+    <p>Live buses, taxis and autos around you, with arrival times you can trust.</p>
+    <button class="btn" id="open">Open app</button>
+  </div>
+  <div class="screen" id="s-loc">
+    <div class="logo" style="background:var(--you)">📍</div>
+    <h2>Share your location</h2>
+    <p>We use it only to show vehicles and stops near you. Nothing is stored after you close the app.</p>
+    <button class="btn" id="share">Share my location</button>
+    <button class="btn ghost" id="skip">Not now</button>
+  </div>
+
+  <div class="top"><span>Nearby</span><small id="clock">Live</small></div>
+  <div class="mapbox"><svg class="map" id="map" viewBox="0 0 360 300" preserveAspectRatio="xMidYMid slice" aria-label="Live map"></svg></div>
+
+  <div class="panel on" id="p-near">
+    <div class="chips" id="chips"></div>
+    <div id="list"></div>
+  </div>
+
+  <div class="panel" id="p-track">
+    <button class="back" id="back">‹ All nearby vehicles</button>
+    <div class="eta"><div><div class="status" id="tName"></div><div class="big" id="tEta"></div></div><div class="status" id="tDist" style="text-align:right"></div></div>
+    <div class="status" id="tStatus"></div>
+    <div class="bar"><i id="tBar"></i></div>
+    <div class="alert"><span>Alert me when it's approaching</span><button class="sw" id="sw" role="switch" aria-checked="true" aria-label="Arrival alert"></button></div>
+    <ul class="stops" id="stops"></ul>
+    <div class="acts"><button id="rep">Report issue</button><button class="sos" id="sos">SOS</button><button id="again">Replay</button></div>
+  </div>
+
+  <div class="sheet" id="sheet">
+    <h3>Report a problem</h3>
+    <button data-r="Breakdown">🔧 Vehicle breakdown</button>
+    <button data-r="Emergency">🚨 Emergency on board</button>
+    <button data-r="Overcrowded">👥 Overcrowded vehicle</button>
+    <button id="cancelRep" style="text-align:center">Cancel</button>
+  </div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const USER={x:180,y:170},M=4,MPM=250; // 1 map unit = 4 m, walking-pace conversion for ETA
+const TYPES={bus:['🚌','Bus','#F2A900'],school:['🏫','School','#F0C23B'],feeder:['🚇','Feeder','#8B7CF6'],auto:['🛺','Auto','#4DB26B'],taxi:['🚕','Taxi','#E8B800'],other:['🚐','Other','#6FA8DC']};
+const ROUTES={
+ r1:'M0,205 C80,205 120,170 180,170 S300,118 360,108',
+ r2:'M62,0 C60,90 150,110 190,190 S212,262 232,300',
+ r3:'M360,232 C300,232 240,202 200,186 S120,150 0,150',
+ r4:'M182,300 C176,240 171,205 176,165 S190,60 202,0',
+ r5:'M0,58 C100,58 140,120 180,176 S280,262 360,272'
+};
+const V=[
+ {id:'b42',type:'bus',name:'Bus 42',to:'Central Station',r:'r1',sp:11},
+ {id:'sc7',type:'school',name:'School Bus 7',to:'Green Valley School',r:'r2',sp:9},
+ {id:'mf3',type:'feeder',name:'Metro Feeder F3',to:'Metro Gate 2',r:'r3',sp:10},
+ {id:'au9',type:'auto',name:'Auto 9',to:'Any destination',r:'r4',sp:8},
+ {id:'tx5',type:'taxi',name:'Taxi KA-5',to:'Any destination',r:'r5',sp:13},
+ {id:'ot2',type:'other',name:'Van 2',to:'Market Road',r:'r2',sp:7}
+];
+const svg=$('map');
+const el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+// map base
+[[10,20,70,50],[250,14,80,60],[20,235,90,50],[260,170,70,60],[110,95,42,34],[205,60,46,40],[90,205,50,30]].forEach(b=>el('rect',{x:b[0],y:b[1],width:b[2],height:b[3],rx:8,fill:'var(--block)'}));
+const P={};
+for(const k in ROUTES){
+ el('path',{d:ROUTES[k],fill:'none',stroke:'var(--road)','stroke-width':11,'stroke-linecap':'round'});
+ P[k]={el:el('path',{d:ROUTES[k],fill:'none',stroke:'var(--line)','stroke-width':1,'stroke-dasharray':'4 5',opacity:.8})};
+ P[k].len=P[k].el.getTotalLength();
+ let best=1e9,bs=0;for(let s=0;s<P[k].len;s+=2){const q=P[k].el.getPointAtLength(s),d=Math.hypot(q.x-USER.x,q.y-USER.y);if(d<best){best=d;bs=s}}
+ P[k].S=bs;
+}
+const hl=el('path',{d:'',fill:'none',stroke:'var(--route)','stroke-width':5,'stroke-linecap':'round',opacity:0});
+const stopG=el('g',{});
+el('circle',{cx:USER.x,cy:USER.y,r:6,class:'pulse'});
+el('circle',{cx:USER.x,cy:USER.y,r:7,fill:'var(--you)',stroke:'#fff','stroke-width':2.5});
+const vg=el('g',{});
+V.forEach((v,i)=>{
+ const rt=P[v.r];v.len=rt.len;v.S=rt.S;v.p=((rt.S-90-i*55)%rt.len+rt.len)%rt.len;
+ const g=el('g',{style:'cursor:pointer',tabindex:0,role:'button','aria-label':v.name},vg);
+ v.ring=el('circle',{r:17,fill:'none',stroke:'var(--route)','stroke-width':3,opacity:0},g);
+ el('circle',{r:12,fill:TYPES[v.type][2],stroke:'#fff','stroke-width':2},g);
+ const t=el('text',{'text-anchor':'middle',y:5,'font-size':14},g);t.textContent=TYPES[v.type][0];
+ v.g=g;g.addEventListener('click',()=>track(v.id));g.addEventListener('keydown',e=>{if(e.key==='Enter')track(v.id)});
+});
+const rem=v=>v.p<=v.S?v.S-v.p:v.len-v.p+v.S;
+const mins=v=>Math.max(1,Math.round(rem(v)*M/MPM));
+
+let filter='all',sel=null,fired=false,alertOn=true,step=1,t0=performance.now(),acc=0;
+const stepsEl=[...document.querySelectorAll('#steps li')];
+function setStep(n){step=Math.max(step,n);stepsEl.forEach((l,i)=>{l.classList.toggle('on',i+1===n);l.classList.toggle('done',i+1<n)})}
+function show(id){['s-welcome','s-loc'].forEach(s=>$(s).classList.toggle('on',s===id))}
+function toast(ic,tx){$('toastIc').textContent=ic;$('toastTx').textContent=tx;$('toast').classList.add('on');if(navigator.vibrate)try{navigator.vibrate(120)}catch(e){}setTimeout(()=>$('toast').classList.remove('on'),4200)}
+
+$('open').onclick=()=>{show('s-loc');setStep(2)};
+$('share').onclick=$('skip').onclick=()=>{show(null);setStep(3);toast('📍','Location shared. Showing vehicles near you.')};
+setStep(1);
+
+// chips
+const chips=$('chips');
+[['all','All']].concat(Object.entries(TYPES).map(([k,v])=>[k,v[0]+' '+v[1]])).forEach(([k,l])=>{
+ const b=document.createElement('button');b.className='chip';b.textContent=l;b.setAttribute('aria-pressed',k==='all');
+ b.onclick=()=>{filter=k;[...chips.children].forEach(c=>c.setAttribute('aria-pressed',c===b));draw()};chips.appendChild(b);
+});
+
+function pos(v){const q=P[v.r].el.getPointAtLength(v.p);return q}
+function drawList(){
+ const L=V.filter(v=>filter==='all'||v.type===filter).map(v=>{const q=pos(v);return{v,d:Math.round(Math.hypot(q.x-USER.x,q.y-USER.y)*M),m:mins(v)}}).sort((a,b)=>a.m-b.m);
+ $('list').innerHTML=L.length?'':'<p class="status">No vehicles of this type nearby right now.</p>';
+ L.forEach(({v,d,m})=>{
+  const b=document.createElement('button');b.className='row';
+  b.innerHTML=`<div class="ic" style="background:${TYPES[v.type][2]}33">${TYPES[v.type][0]}</div><div class="t"><b>${v.name}</b><span>to ${v.to} · ${d} m away</span></div><div class="e">${m} min<span>arrives</span></div>`;
+  b.onclick=()=>track(v.id);$('list').appendChild(b);
+ });
+}
+function track(id){
+ sel=V.find(v=>v.id===id);if(rem(sel)>420)sel.p=sel.S-260;
+ fired=false;$('p-near').classList.remove('on');$('p-track').classList.add('on');
+ hl.setAttribute('d',ROUTES[sel.r]);hl.setAttribute('opacity',.9);
+ buildStops();setStep(4);
+}
+function stopsFor(v){const n=['Old Market','Temple Street','Central Stop','College Gate','Bus Station'];const f=[.14,.32,v.S/v.len,.74,.92];return n.map((x,i)=>({n:x,s:f[i]*v.len,me:i===2}))}
+function buildStops(){
+ stopG.innerHTML='';stopsFor(sel).forEach(s=>{const q=P[sel.r].el.getPointAtLength(s.s);if(!s.me)el('circle',{cx:q.x,cy:q.y,r:4,fill:'var(--card)',stroke:'var(--route)','stroke-width':2},stopG)});
+ $('tName').textContent=TYPES[sel.type][0]+' '+sel.name+' → '+sel.to;
+}
+function drawTrack(){
+ const v=sel,r=rem(v),arrived=v.p>=v.S&&v.p<v.S+26;
+ $('tEta').innerHTML=arrived?'Now':mins(v)+'<small>min</small>';
+ $('tDist').textContent=arrived?'':Math.round(r*M)+' m away';
+ $('tStatus').textContent=arrived?'Arrived at Central Stop. Board now.':(r*M<260?'Approaching your stop':'On time · moving toward Central Stop');
+ $('tBar').style.width=Math.min(100,Math.max(4,100-r/260*100))+'%';
+ $('stops').innerHTML=stopsFor(v).map(s=>{const pass=v.p>s.s&&!(v.p>=v.S&&s.me&&arrived);const m=Math.max(1,Math.round((s.s-v.p)*M/MPM));
+  return `<li class="${pass?'p':''} ${s.me?'me':''}"><span>${s.me?'📍 ':''}${s.n}</span><span>${pass?'Passed':(s.s>v.p?m+' min':'')}</span></li>`}).join('');
+ if(!fired&&r*M<260&&r>0&&v.p<v.S){fired=true;setStep(5);if(alertOn)toast('🔔',v.name+' is approaching Central Stop. About '+mins(v)+' min.')}
+ if(!fired&&arrived){fired=true;setStep(5)}
+}
+function draw(){drawList();if(sel)drawTrack()}
+$('back').onclick=()=>{sel=null;hl.setAttribute('opacity',0);stopG.innerHTML='';$('p-track').classList.remove('on');$('p-near').classList.add('on')};
+$('sw').onclick=()=>{alertOn=!alertOn;$('sw').setAttribute('aria-checked',alertOn)};
+$('again').onclick=()=>{if(sel){sel.p=sel.S-260;fired=false}};
+$('rep').onclick=()=>$('sheet').classList.add('on');
+$('cancelRep').onclick=()=>$('sheet').classList.remove('on');
+document.querySelectorAll('#sheet [data-r]').forEach(b=>b.onclick=()=>{$('sheet').classList.remove('on');toast('✅',b.dataset.r+' reported. The control room has your vehicle and location.')});
+$('sos').onclick=()=>toast('🚨','SOS sent with your live location to emergency contacts.');
+
+let last=performance.now();
+function frame(now){
+ const dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;
+ V.forEach(v=>{v.p=(v.p+v.sp*dt)%v.len;const q=pos(v);v.g.setAttribute('transform',`translate(${q.x},${q.y})`);
+  const on=sel&&sel===v;v.ring.setAttribute('opacity',on?1:0);
+  v.g.setAttribute('opacity',(filter==='all'||v.type===filter)?(sel&&!on?.3:1):.12)});
+ if(acc>.5){acc=0;draw()}
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);draw();
+</script>
+</body>
+</html>
